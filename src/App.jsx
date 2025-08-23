@@ -28,7 +28,7 @@ function GlobalCSS() {
       th, td { border: 1px solid #e5e7eb; padding: 8px; text-align: right; font-size: 13px; }
       th { background:#f8fafc; }
       .mono { font-variant-numeric: tabular-nums; }
-      /* 달력 헤더 세로깨짐 방지 */
+      /* 버튼 줄바꿈 방지 */
       button { white-space: nowrap; word-break: keep-all; }
     `}</style>
   );
@@ -393,7 +393,7 @@ function LoanCard() {
   );
 }
 
-/* 환율 */
+/* 환율 (금융) */
 function FxCard() {
   const [mode, setMode] = useState("KRW→외화");
   const [ccy, setCcy] = useState("USD");
@@ -897,7 +897,7 @@ function JikguHelp() {
   );
 }
 
-/* ===== 직구 계산기 ===== */
+/* ===== 직구 계산기 — 금융 환율 API 로직 동일 적용 (open.er-api → exchangerate.host 폴백) ===== */
 function JikguCard() {
   const [currency, setCurrency] = useState("USD");
   const [price, setPrice] = useState(0);
@@ -910,43 +910,82 @@ function JikguCard() {
   const [includeDuty, setIncludeDuty] = useState(true);
   const [includeVAT, setIncludeVAT] = useState(true);
 
-  const [thAmount, setThAmount] = useState(150); // USD 기준
-  const [fx, setFx] = useState(null);
+  const [thAmount, setThAmount] = useState(150); // USD 기준 (면세 한도)
+
+  const [ratesKRWBase, setRatesKRWBase] = useState(null); // 1 KRW -> ? CCY (금융과 동일)
   const [fxDate, setFxDate] = useState("");
+  const [fxStatus, setFxStatus] = useState("loading"); // loading | ok | fail
+
+  const fetchRatesKRWBase = async () => {
+    setFxStatus("loading");
+    try {
+      // 1) open.er-api
+      const r1 = await fetch("https://open.er-api.com/v6/latest/KRW");
+      if (r1.ok) {
+        const d1 = await r1.json();
+        if (d1?.result === "success" && d1.rates) {
+          setRatesKRWBase(d1.rates);
+          setFxDate(d1.time_last_update_utc?.slice(0, 16) || "");
+          setFxStatus("ok");
+          return;
+        }
+      }
+      // 2) 폴백: exchangerate.host
+      const r2 = await fetch("https://api.exchangerate.host/latest?base=KRW");
+      if (!r2.ok) throw new Error("fallback HTTP error");
+      const d2 = await r2.json();
+      if (!d2?.rates) throw new Error("fallback bad payload");
+      setRatesKRWBase(d2.rates);
+      setFxDate(d2.date || "");
+      setFxStatus("ok");
+    } catch {
+      setFxStatus("fail");
+    }
+  };
 
   useEffect(() => {
-    let mounted = true;
-    fetch(`https://api.exchangerate.host/latest?base=${currency}&symbols=KRW`)
-      .then((r) => r.json())
-      .then((d) => {
-        if (!mounted) return;
-        setFx(d?.rates?.KRW || null);
-        setFxDate(d?.date || "");
-      })
-      .catch(() => setFx(null));
-    return () => { mounted = false; };
-  }, [currency]);
+    fetchRatesKRWBase();
+    const t = setInterval(fetchRatesKRWBase, 10 * 60 * 1000);
+    return () => clearInterval(t);
+  }, []);
 
+  // 1 CCY → KRW
+  const fx = useMemo(() => {
+    if (!ratesKRWBase || !ratesKRWBase[currency]) return null;
+    const krwToCcy = ratesKRWBase[currency]; // 1 KRW -> ? CCY
+    if (!(krwToCcy > 0)) return null;
+    return 1 / krwToCcy; // 1 CCY -> KRW
+  }, [ratesKRWBase, currency]);
+
+  // 계산
   const subtotal = (Math.max(0, price - discount) + Math.max(0, intlShip)) * (fx || 0);
   const duty = includeDuty ? subtotal * (dutyRate / 100) : 0;
   const vat = includeVAT ? (subtotal + duty) * (vatRate / 100) : 0;
   const total = subtotal + duty + vat + Math.max(0, localShip);
-  const thKrw = thAmount * (fx || 0);
+
+  const thKrw = (fx || 0) * thAmount; // USD 면세한도 환산
   const taxable = subtotal >= thKrw;
 
-  const fmt = (n, d = 0) => new Intl.NumberFormat("ko-KR", { maximumFractionDigits: d }).format(Math.round(n));
+  const fmt0 = (n) => new Intl.NumberFormat("ko-KR", { maximumFractionDigits: 0 }).format(Math.round(n));
+  const fmt4 = (n) => new Intl.NumberFormat("en-US", { maximumFractionDigits: 4 }).format(n);
 
   return (
     <div style={styles.cardRow}>
-      {/* 좌: 입력 */}
+      {/* 좌: 입력 + 좌측 광고 */}
       <div style={styles.cardBox}>
         <label style={styles.label}>통화</label>
         <select value={currency} onChange={(e) => setCurrency(e.target.value)} style={styles.input}>
-          {["USD", "JPY", "CNY", "EUR", "GBP", "TWD", "HKD"].map((c) => <option key={c}>{c}</option>)}
+          {["USD", "JPY", "CNY", "EUR", "GBP", "TWD", "HKD"].map((c) => (
+            <option key={c} value={c}>{c}</option>
+          ))}
         </select>
         <div style={{ fontSize: 12, color: "#64748b", marginTop: 4 }}>
-          {fx ? `환율: 1 ${currency} = ${new Intl.NumberFormat("en-US", { maximumFractionDigits: 4 }).format(fx)} KRW (기준일 ${fxDate})`
-              : "환율을 불러오는 중이거나 실패했습니다."}
+          {fxStatus === "loading" && "환율 불러오는 중…"}
+          {fxStatus === "ok" && fx
+            ? `1 ${currency} = ${fmt4(fx)} KRW (기준 ${fxDate})`
+            : fxStatus === "ok"
+              ? "해당 통화 환율 없음"
+              : "환율 로딩 실패 — 잠시 후 새로고침"}
         </div>
 
         <label style={{ ...styles.label, marginTop: 12 }}>상품가 ({currency})</label>
@@ -990,19 +1029,27 @@ function JikguCard() {
           <button style={{ ...styles.tab, ...styles.tabActive }} onClick={() => { setDutyRate(0); setVatRate(10); }}>
             전자기기 예시 적용
           </button>
+          <button style={{ ...styles.tab, ...styles.tabActive }} onClick={fetchRatesKRWBase}>
+            환율 새로고침
+          </button>
+        </div>
+
+        {/* 좌측 광고 박스 */}
+        <div style={{ height: 120, border: "1px dashed #cbd5e1", borderRadius: 12, marginTop: 16, display: "grid", placeItems: "center", color: "#94a3b8" }}>
+          광고 영역(좌측)
         </div>
       </div>
 
-      {/* 우: 결과 + 광고 */}
+      {/* 우: 결과 + 우측 광고 */}
       <div style={styles.cardBox}>
-        <div style={{ fontSize: 24, fontWeight: 900 }}>최종 결제 예상액: {fmt(total)} 원</div>
+        <div style={{ fontSize: 24, fontWeight: 900 }}>최종 결제 예상액: {fmt0(total)} 원</div>
         <div style={{ marginTop: 8, fontSize: 13, lineHeight: 1.8 }}>
-          (관부가세 전) 환산합계: <b>{fmt(subtotal)}</b> 원<br />
-          관세: <b>{fmt(duty)}</b> 원 / 부가세: <b>{fmt(vat)}</b> 원<br />
-          국내배송: <b>{fmt(localShip)}</b> 원
+          (관부가세 전) 환산합계: <b>{fmt0(subtotal)}</b> 원<br />
+          관세: <b>{fmt0(duty)}</b> 원 / 부가세: <b>{fmt0(vat)}</b> 원<br />
+          국내배송: <b>{fmt0(localShip)}</b> 원
         </div>
         <div style={{ marginTop: 8, fontSize: 12, color: taxable ? "#dc2626" : "#059669", fontWeight: 700 }}>
-          면세 기준(KRW 환산): {fmt(thKrw)} · 현재: {taxable ? "과세" : "면세"}
+          면세 기준(KRW 환산): {fmt0(thKrw)} · 현재: {taxable ? "과세" : "면세"}
         </div>
 
         <div style={{ height: 160, border: "1px dashed #cbd5e1", borderRadius: 12, marginTop: 16, display: "grid", placeItems: "center", color: "#94a3b8" }}>
