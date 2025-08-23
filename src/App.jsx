@@ -21,7 +21,6 @@ function GlobalCSS() {
     <style>{`
       * { box-sizing: border-box; }
       html, body { margin:0; padding:0; }
-      /* 숫자 입력 화살표 제거 */
       input[type=number]::-webkit-outer-spin-button,
       input[type=number]::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
       input[type=number] { -moz-appearance: textfield; }
@@ -29,8 +28,7 @@ function GlobalCSS() {
       th, td { border: 1px solid #e5e7eb; padding: 8px; text-align: right; font-size: 13px; }
       th { background:#f8fafc; }
       .mono { font-variant-numeric: tabular-nums; }
-
-      /* 달력 헤더 세로깨짐 방지(한국어 줄바꿈) */
+      /* 달력 헤더 세로깨짐 방지 */
       button { white-space: nowrap; word-break: keep-all; }
     `}</style>
   );
@@ -47,7 +45,6 @@ const styles = {
   },
   max: { maxWidth: 1100, margin: "0 auto", padding: "0 16px" },
 
-  /* Nav */
   nav: {
     position: "sticky",
     top: 0,
@@ -80,7 +77,6 @@ const styles = {
     color: "#0f172a",
   },
 
-  /* Section */
   section: { padding: "32px 0" },
   h1: {
     fontSize: "clamp(22px, 5vw, 28px)",
@@ -96,7 +92,6 @@ const styles = {
   },
   p: { color: "#475569", lineHeight: 1.6, margin: 0 },
 
-  /* 섹션 헤더 */
   headRow: {
     display: "flex",
     alignItems: "center",
@@ -106,7 +101,6 @@ const styles = {
     flexWrap: "wrap",
   },
 
-  /* 탭 */
   tabs: {
     display: "flex",
     flexWrap: "wrap",
@@ -153,14 +147,12 @@ const styles = {
     marginBottom: 16,
   },
 
-  /* 카드 레이아웃 */
   cardRow: {
     display: "grid",
     gap: 16,
     gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))",
   },
 
-  /* 카드 */
   cardBox: {
     border: "1px solid #e5e7eb",
     borderRadius: 14,
@@ -199,18 +191,13 @@ function Navbar({ category, setCategory }) {
   return (
     <nav style={styles.nav}>
       <div style={{ ...styles.max, ...styles.navRow }}>
-        <div style={styles.logo} onClick={goTop}>
-          모든계산
-        </div>
+        <div style={styles.logo} onClick={goTop}>모든계산</div>
         <div style={styles.catRow}>
           {cats.map((c) => (
             <button
               key={c}
               style={{ ...styles.catBtn, ...(category === c ? styles.catBtnActive : {}) }}
-              onClick={() => {
-                setCategory(c);
-                goTop();
-              }}
+              onClick={() => { setCategory(c); goTop(); }}
             >
               {c}
             </button>
@@ -228,14 +215,13 @@ function Section({ children }) {
   );
 }
 
-/* ====== 계산기 컴포넌트들 (원래 디자인 유지) ====== */
+/* ===== 계산기들 ===== */
 /* BMI */
 function BmiCard() {
   const [height, setHeight] = useState(170);
   const [weight, setWeight] = useState(60);
   const { bmi, label, bar } = useMemo(() => {
-    const h = Number(height) / 100,
-      w = Number(weight);
+    const h = Number(height) / 100, w = Number(weight);
     const bmiVal = h > 0 ? +(w / (h * h)).toFixed(1) : 0;
     let label = "—";
     if (bmiVal) {
@@ -312,8 +298,7 @@ function LoanCard() {
 
   const schedule = useMemo(() => {
     const rows = [];
-    let remain = principal,
-      totalInterest = 0;
+    let remain = principal, totalInterest = 0;
     for (let i = 1; i <= months; i++) {
       const interest = remain * mRate;
       let principalPart, payment;
@@ -361,14 +346,11 @@ function LoanCard() {
         </div>
 
         <div style={styles.cardBox}>
-          <div style={styles.small}>
-            {method === "원리금균등" ? "월 상환액(고정)" : "첫 달 상환액"}
-          </div>
+          <div style={styles.small}>{method === "원리금균등" ? "월 상환액(고정)" : "첫 달 상환액"}</div>
           <div style={{ fontSize: 28, fontWeight: 800 }}>{fmt(monthlyPay)} 원</div>
           <div style={{ marginTop: 8 }}>
             총 이자: <b>{fmt(schedule.totals.totalInterest)}</b> 원
-            <br />
-            총 상환액: <b>{fmt(schedule.totals.totalPayment)}</b> 원
+            <br />총 상환액: <b>{fmt(schedule.totals.totalPayment)}</b> 원
           </div>
           <div style={{ marginTop: 12 }}>
             <button onClick={() => setShowSchedule((v) => !v)} style={{ ...styles.tab, ...styles.tabActive, padding: "8px 12px" }}>
@@ -411,7 +393,7 @@ function LoanCard() {
   );
 }
 
-/* 환율 (KRW 기준) */
+/* 환율 */
 function FxCard() {
   const [mode, setMode] = useState("KRW→외화");
   const [ccy, setCcy] = useState("USD");
@@ -492,9 +474,7 @@ function FxCard() {
         <label style={{ ...styles.label, marginTop: 16 }}>통화</label>
         <select value={ccy} onChange={(e) => setCcy(e.target.value)} style={styles.input}>
           {currencies.map((c) => (
-            <option key={c} value={c}>
-              {c}
-            </option>
+            <option key={c} value={c}>{c}</option>
           ))}
         </select>
 
@@ -534,9 +514,7 @@ function FxCard() {
         </div>
         {error && <div style={{ color: "#ef4444", marginTop: 8 }}>{error}</div>}
         <div style={{ marginTop: 10 }}>
-          <button onClick={fetchRates} style={{ ...styles.tab, ...styles.tabActive }}>
-            새로고침
-          </button>
+          <button onClick={fetchRates} style={{ ...styles.tab, ...styles.tabActive }}>새로고침</button>
         </div>
       </div>
     </div>
@@ -548,11 +526,9 @@ function SavingsCard() {
   const [monthly, setMonthly] = useState(200000);
   const [years, setYears] = useState(3);
   const [annualRate, setAnnualRate] = useState(3);
-  const n = years * 12,
-    i = annualRate / 12 / 100;
+  const n = years * 12, i = annualRate / 12 / 100;
   const fv = i === 0 ? monthly * n : monthly * ((Math.pow(1 + i, n) - 1) / i);
-  const principal = monthly * n,
-    interest = fv - principal;
+  const principal = monthly * n, interest = fv - principal;
   const fmt = (n) => new Intl.NumberFormat("ko-KR").format(Math.round(n));
   return (
     <div style={styles.cardRow}>
@@ -579,8 +555,7 @@ function DepositCard() {
   const [principal, setPrincipal] = useState(10000000);
   const [years, setYears] = useState(2);
   const [annualRate, setAnnualRate] = useState(3);
-  const n = years * 12,
-    i = annualRate / 12 / 100;
+  const n = years * 12, i = annualRate / 12 / 100;
   const amount = principal * Math.pow(1 + i, n);
   const interest = amount - principal;
   const fmt = (n) => new Intl.NumberFormat("ko-KR").format(Math.round(n));
@@ -731,54 +706,65 @@ function UnitCard() {
   );
 }
 
-/* 날짜계산 — “며칠 뒤?” 삭제, 달력 헤더 고정, 오늘/이전/다음 이동 */
+/* 날짜계산 — 두 날짜 차이 + 달력(며칠 뒤 제거) */
 function DateCard() {
+  // 날짜 차이
+  const [start, setStart] = useState(() => new Date().toISOString().slice(0, 10));
+  const [end, setEnd] = useState(() => new Date().toISOString().slice(0, 10));
+  const diffDays = useMemo(() => {
+    const s = new Date(start), e = new Date(end);
+    if (isNaN(s) || isNaN(e)) return NaN;
+    return Math.round((e - s) / (1000 * 60 * 60 * 24));
+  }, [start, end]);
+
+  // 달력
   const today = new Date();
   const [view, setView] = useState(new Date(today.getFullYear(), today.getMonth(), 1));
   const viewYear = view.getFullYear();
   const viewMonth = view.getMonth();
-
   const goPrevMonth = () => setView(new Date(viewYear, viewMonth - 1, 1));
   const goNextMonth = () => setView(new Date(viewYear, viewMonth + 1, 1));
   const goToday = () => setView(new Date(today.getFullYear(), today.getMonth(), 1));
 
-  // 달력 데이터 생성
   const weeks = useMemo(() => {
-    const firstDay = new Date(viewYear, viewMonth, 1).getDay(); // 0~6
-    const lastDate = new Date(viewYear, viewMonth + 1, 0).getDate(); // 마지막 일
+    const firstDay = new Date(viewYear, viewMonth, 1).getDay();
+    const lastDate = new Date(viewYear, viewMonth + 1, 0).getDate();
     const cells = [];
     for (let i = 0; i < firstDay; i++) cells.push(null);
     for (let d = 1; d <= lastDate; d++) cells.push(new Date(viewYear, viewMonth, d));
     while (cells.length % 7 !== 0) cells.push(null);
-    const chunks = [];
-    for (let i = 0; i < cells.length; i += 7) chunks.push(cells.slice(i, i + 7));
-    return chunks;
+    const rows = [];
+    for (let i = 0; i < cells.length; i += 7) rows.push(cells.slice(i, i + 7));
+    return rows;
   }, [viewYear, viewMonth]);
 
-  const isSameDay = (a, b) => a && b && a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
+  const isSameDay = (a, b) =>
+    a && b &&
+    a.getFullYear() === b.getFullYear() &&
+    a.getMonth() === b.getMonth() &&
+    a.getDate() === b.getDate();
 
   return (
     <div style={styles.cardRow}>
-      {/* 좌: 컨트롤 + 달력 */}
       <div style={styles.cardBox}>
-        {/* 달력 헤더: 세로깨짐 방지 */}
-        <div style={{ display: "flex", gap: 8, alignItems: "center", marginBottom: 8, flexWrap: "wrap" }}>
-          <button onClick={goPrevMonth} style={{ ...styles.tab, ...styles.tabActive, display: "inline-flex", alignItems: "center" }}>
-            ◀ 이전달
-          </button>
+        <label style={styles.label}>시작 날짜</label>
+        <input type="date" value={start} onChange={(e) => setStart(e.target.value)} style={styles.input} />
+        <label style={{ ...styles.label, marginTop: 16 }}>끝 날짜</label>
+        <input type="date" value={end} onChange={(e) => setEnd(e.target.value)} style={styles.input} />
+        <div style={{ marginTop: 8 }}>
+          두 날짜 차이: <b>{isNaN(diffDays) ? "-" : `${diffDays}일`}</b>
+        </div>
+      </div>
 
+      <div style={styles.cardBox}>
+        {/* 달력 헤더 */}
+        <div style={{ display: "flex", gap: 8, alignItems: "center", marginBottom: 8, flexWrap: "wrap" }}>
+          <button onClick={goPrevMonth} style={{ ...styles.tab, ...styles.tabActive, display: "inline-flex", alignItems: "center" }}>◀ 이전달</button>
           <div style={{ fontWeight: 700, padding: "8px 10px", border: "1px solid #e5e7eb", borderRadius: 999, whiteSpace: "nowrap", wordBreak: "keep-all" }}>
             {viewYear}년 {viewMonth + 1}월
           </div>
-
-          <button onClick={goNextMonth} style={{ ...styles.tab, ...styles.tabActive, display: "inline-flex", alignItems: "center" }}>
-            다음달 ▶
-          </button>
-
-          <button onClick={goToday} style={{ ...styles.tab, ...styles.tabActive, marginLeft: "auto" }}>
-            오늘로
-          </button>
-
+          <button onClick={goNextMonth} style={{ ...styles.tab, ...styles.tabActive, display: "inline-flex", alignItems: "center" }}>다음달 ▶</button>
+          <button onClick={goToday} style={{ ...styles.tab, ...styles.tabActive, marginLeft: "auto" }}>오늘로</button>
           <input
             type="month"
             value={`${viewYear}-${String(viewMonth + 1).padStart(2, "0")}`}
@@ -790,7 +776,7 @@ function DateCard() {
           />
         </div>
 
-        {/* 달력 테이블 */}
+        {/* 달력 */}
         <div style={{ overflowX: "auto" }}>
           <table>
             <thead>
@@ -814,34 +800,18 @@ function DateCard() {
           </table>
         </div>
       </div>
-
-      {/* 우: 광고 자리 */}
-      <div style={styles.cardBox}>
-        <div style={{ height: 280, border: "1px dashed #cbd5e1", borderRadius: 12, display: "grid", placeItems: "center", color: "#94a3b8" }}>
-          광고 영역 (달력 옆)
-        </div>
-      </div>
     </div>
   );
 }
 
 /* 비율·퍼센트 */
 function PercentCard() {
-  const [a, setA] = useState("");
-  const [b, setB] = useState("");
-  const [tgtRate, setTgtRate] = useState("");
-
-  const A = a === "" ? NaN : +a;
-  const B = b === "" ? NaN : +b;
-  const R = tgtRate === "" ? NaN : +tgtRate;
-
+  const [a, setA] = useState(""), [b, setB] = useState(""), [tgtRate, setTgtRate] = useState("");
+  const A = a === "" ? NaN : +a, B = b === "" ? NaN : +b, R = tgtRate === "" ? NaN : +tgtRate;
   const diff = isNaN(A) || isNaN(B) ? NaN : B - A;
   const rate = isNaN(A) || A === 0 || isNaN(B) ? NaN : (diff / A) * 100;
   const target = isNaN(A) || isNaN(R) ? NaN : A * (1 + R / 100);
-
-  const num = (x, d = 2) =>
-    isNaN(x) ? "-" : new Intl.NumberFormat("ko-KR", { maximumFractionDigits: d }).format(x);
-
+  const num = (x, d = 2) => (isNaN(x) ? "-" : new Intl.NumberFormat("ko-KR", { maximumFractionDigits: d }).format(x));
   return (
     <div style={styles.cardRow}>
       <div style={styles.cardBox}>
@@ -870,8 +840,7 @@ function WageCard() {
   const WPM = 4.345;
 
   const weeklyHours = Math.max(0, hoursPerDay) * Math.max(0, daysPerWeek);
-  const weeklyHolidayHours =
-    includeWeeklyHoliday && daysPerWeek > 0 ? weeklyHours / daysPerWeek : 0;
+  const weeklyHolidayHours = includeWeeklyHoliday && daysPerWeek > 0 ? weeklyHours / daysPerWeek : 0;
 
   const dailyPay = Math.max(0, hoursPerDay) * Math.max(0, hourly);
   const weeklyPay = (weeklyHours + weeklyHolidayHours) * Math.max(0, hourly);
@@ -919,11 +888,10 @@ function JikguHelp() {
     <div style={styles.helpWrap}>
       <b>해외직구 계산기 사용법</b>
       <ul style={{ margin: "8px 0 0 18px", lineHeight: 1.7 }}>
-        <li>상품가, 해외배송비, 할인 금액을 통화 단위로 입력하세요.</li>
-        <li>국내 배송비는 원화(KRW)로 입력하세요.</li>
-        <li>관세율/부가세율은 품목에 맞게 조정하세요. (의류/전자기기 예시 버튼 제공)</li>
-        <li>면세 기준(De Minimis) 금액을 초과하면 자동으로 관부가세가 계산됩니다.</li>
-        <li>최종 결제 예상액은 상품+배송+세금이 모두 포함된 값입니다.</li>
+        <li>상품가/해외배송비/할인은 통화 단위로 입력, 국내배송비는 KRW로 입력하세요.</li>
+        <li>관세율·부가세율은 품목에 맞게 조정하세요. (예시 버튼 제공)</li>
+        <li>면세 기준(De Minimis) 초과 시 자동으로 관부가세가 계산됩니다.</li>
+        <li>최종 결제 예상액은 상품+배송+세금 포함 금액입니다.</li>
       </ul>
     </div>
   );
@@ -1016,16 +984,10 @@ function JikguCard() {
         </div>
 
         <div style={{ marginTop: 10, display: "flex", gap: 8, flexWrap: "wrap" }}>
-          <button
-            style={{ ...styles.tab, ...styles.tabActive }}
-            onClick={() => { setDutyRate(13); setVatRate(10); }}
-          >
+          <button style={{ ...styles.tab, ...styles.tabActive }} onClick={() => { setDutyRate(13); setVatRate(10); }}>
             의류 예시 적용
           </button>
-          <button
-            style={{ ...styles.tab, ...styles.tabActive }}
-            onClick={() => { setDutyRate(0); setVatRate(10); }}
-          >
+          <button style={{ ...styles.tab, ...styles.tabActive }} onClick={() => { setDutyRate(0); setVatRate(10); }}>
             전자기기 예시 적용
           </button>
         </div>
@@ -1051,7 +1013,7 @@ function JikguCard() {
   );
 }
 
-/* ===== 메인 페이지 ===== */
+/* ===== 메인 ===== */
 export default function MainApp() {
   const [category, setCategory] = useState("건강");
   const [tabFinance, setTabFinance] = useState("대출");
@@ -1071,13 +1033,11 @@ export default function MainApp() {
       <GlobalCSS />
       <Navbar category={category} setCategory={setCategory} />
 
-      {/* 히어로 */}
       <Section>
         <h1 style={styles.h1}>필요한 계산기를 선택해서 바로 사용하세요</h1>
         <p style={styles.p}>상단 카테고리를 누르면 해당 계산기들만 보입니다. 화면을 길게 스크롤하지 않아도 됩니다.</p>
       </Section>
 
-      {/* 건강 */}
       {category === "건강" && (
         <Section>
           <div style={styles.headRow}>
@@ -1090,7 +1050,6 @@ export default function MainApp() {
         </Section>
       )}
 
-      {/* 금융 */}
       {category === "금융" && (
         <Section>
           <div style={styles.headRow}>
@@ -1130,7 +1089,6 @@ export default function MainApp() {
         </Section>
       )}
 
-      {/* 세금 */}
       {category === "세금" && (
         <Section>
           <div style={styles.headRow}>
@@ -1148,9 +1106,9 @@ export default function MainApp() {
             <div style={styles.helpWrap}>
               <b>부가가치세(VAT) 기본</b>
               <ul style={{ margin: "8px 0 0 18px", lineHeight: 1.7 }}>
-                <li><b>세율</b>: 국내 일반 과세는 보통 10%를 사용합니다.</li>
-                <li><b>계산</b>: 총액 = 공급가 × (1+세율), 세액 = 총액 − 공급가.</li>
-                <li><b>역산</b>: 총액이 있을 때 공급가 = 총액 ÷ (1+세율).</li>
+                <li><b>세율</b>: 국내 일반 과세는 보통 10% 사용</li>
+                <li><b>계산</b>: 총액 = 공급가 × (1+세율), 세액 = 총액 − 공급가</li>
+                <li><b>역산</b>: 총액이 있을 때 공급가 = 총액 ÷ (1+세율)</li>
               </ul>
             </div>
           )}
@@ -1158,7 +1116,6 @@ export default function MainApp() {
         </Section>
       )}
 
-      {/* 도구 */}
       {category === "도구" && (
         <Section>
           <div style={styles.headRow}>
@@ -1171,12 +1128,11 @@ export default function MainApp() {
           </div>
           {tabTools === "할인·마진" && <DiscountCard />}
           {tabTools === "단위변환" && <UnitCard />}
-          {tabTools === "날짜계산" && <DateCard /> /* “며칠 뒤?” 제거됨 */}
+          {tabTools === "날짜계산" && <DateCard />}
           {tabTools === "비율·퍼센트" && <PercentCard />}
         </Section>
       )}
 
-      {/* 직구 (새 탭) */}
       {category === "직구" && (
         <Section>
           <div style={styles.headRow}>
@@ -1187,18 +1143,16 @@ export default function MainApp() {
           </div>
           {showJikguHelp && <JikguHelp />}
           <JikguCard />
-          {/* 하단 광고 배너 자리 */}
           <div style={{ marginTop: 16, border: "1px dashed #cbd5e1", borderRadius: 12, padding: 20, textAlign: "center", color: "#94a3b8" }}>
             광고 영역 (하단 배너)
           </div>
         </Section>
       )}
 
-      {/* 문의 */}
       <Section>
         <h2 style={styles.h2}>문의</h2>
         <p style={styles.p}>
-          개선 아이디어나 버그 제보는 이메일로 보내주세요:{" "}
+          개선 아이디어나 버그 제보:{" "}
           <a href="mailto:eggs8897@gmail.com" style={{ color: "#2563eb", textTransform: "none" }}>
             eggs8897@gmail.com
           </a>
