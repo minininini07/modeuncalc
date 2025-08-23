@@ -1,5 +1,4 @@
-# Create an integrated React App.jsx that matches the user's style
-app_code = r'''
+
 import React, { useEffect, useMemo, useState } from "react";
 
 /* ===== 뷰포트 메타 자동 주입 (index.html 수정 못하는 경우 대비) ===== */
@@ -1534,9 +1533,3 @@ export default function App() {
 function Card({ children }) {
   return <div style={styles.cardBox}>{children}</div>;
 }
-'''
-with open('/mnt/data/App.jsx', 'w', encoding='utf-8') as f:
-    f.write(app_code)
-
-print("Saved integrated App.jsx with '직구' 탭 and JikguCard.")
-
